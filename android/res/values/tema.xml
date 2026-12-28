@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="azul">#17308f</color>
+    <style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/azul</item>
+        <item name="android:colorPrimaryDark">@color/azul</item>
+        <item name="android:colorAccent">@color/azul</item>
+        <item name="android:navigationBarColor">#0f2168</item>
+        <item name="android:windowBackground">@color/azul</item>
+    </style>
+</resources>

@@ -1,5 +1,5 @@
 // Guarda la app completa en el equipo para que abra sin internet. Sube VERSION en cada cambio.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const ARCHIVOS = ['./', 'index.html', 'style.css', 'app.js', 'db.js', 'sync.js', 'config.js', 'scan.js', 'recibo.js',
   'manifest.webmanifest', 'icono-192.png', 'icono-512.png', 'vendor/zxing.js', 'vendor/zxing_reader.wasm', 'vendor/archivo.woff2'];
 const CACHE = 'mitienda-' + VERSION;

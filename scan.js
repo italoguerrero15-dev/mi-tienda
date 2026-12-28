@@ -52,7 +52,7 @@ export async function escanear(video, alLeer) {
   try {
     flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
   } catch (e) {
-    throw Error(e.name === 'NotAllowedError' ? 'La cámara está bloqueada. Toca el candado junto a la dirección y permite la cámara.'
+    throw Error(e.name === 'NotAllowedError' ? window.Android ? 'La cámara está bloqueada. En Ajustes del teléfono, Aplicaciones, Mi tienda, Permisos, permite la cámara.' : 'La cámara está bloqueada. Toca el candado junto a la dirección y permite la cámara.'
       : e.name === 'NotFoundError' ? 'No encuentro una cámara en este equipo.' : 'La cámara está ocupada por otra app. Ciérrala y prueba otra vez.');
   }
   let vivo = true, ultimo = '', visto = 0, cand = '';

@@ -231,7 +231,9 @@ function cobrar() {
 
 // ---------- recibo ----------
 const enc = (v, a) => `https://wa.me/${a}?text=${encodeURIComponent(texto(v, db.tienda()))}`;
-function bajarArchivo(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
+const nat = window.Android; // presente solo dentro del APK
+const b64 = f => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => mal(r.error); r.readAsDataURL(f); });
+async function bajarArchivo(f) { if (nat) return nat.guardar(f.name, f.type, await b64(f)); const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
 function verVenta(id, nueva) {
   const v = db.leer(id), t = db.tienda();
   const d = modal(nueva ? 'Venta guardada' : 'Recibo ' + v.num, `
@@ -242,14 +244,18 @@ function verVenta(id, nueva) {
     ${nueva ? '<button class="btn pri gr" data-a="cerrar">Nueva venta</button>' : v.anulada ? '' : '<button class="btn rojo" id="an">Anular venta</button>'}`);
   $('#wa', d).onclick = async () => {
     const f = pdf(v, t);
+    if (nat) return nat.compartir(f.name, f.type, await b64(f));
     if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: f.name }); } catch (e) { if (e.name !== 'AbortError') { bajarArchivo(f); aviso('Descargué el recibo. Adjúntalo en WhatsApp.'); } } }
     else { bajarArchivo(f); aviso('Descargué el recibo. Adjúntalo en WhatsApp.'); }
   };
   $('#im', d).onclick = () => {
     const l = lineas(v, t), pg = document.createElement('style');
-    pg.textContent = `@page{size:80mm ${Math.max(80, Math.ceil(l.length * 3.9 + 12))}mm;margin:4mm 2mm}`;
+    const alto = Math.max(81, Math.ceil(l.length * 3.9 + 12));
+    pg.textContent = `@page{size:80mm ${alto}mm;margin:4mm 2mm}`;
     $('#impresion').textContent = l.map(x => x.s).join('\n');
-    document.head.append(pg); addEventListener('afterprint', () => pg.remove(), { once: true }); print();
+    document.head.append(pg);
+    if (nat) { nat.imprimir('Recibo ' + v.num, alto); return setTimeout(() => pg.remove(), 60000); }
+    addEventListener('afterprint', () => pg.remove(), { once: true }); print();
   };
   $('#an', d)?.addEventListener('click', async () => {
     if (!await confirmar('¿Anular esta venta?', 'Deja de contar en tus totales y los productos vuelven al inventario.', 'Anular')) return;
@@ -399,7 +405,8 @@ const A = {
   nube: () => formulario('Conectar base de datos', '<p>Pega aquí el bloque <b>firebaseConfig</b> que te da Firebase.</p><textarea name="c" rows="7" aria-label="firebaseConfig"></textarea><button class="btn pri gr">Conectar</button>', async f => { sync.ponerConfig(f.c); pintar(); }),
   copia: () => {
     const f = new File([JSON.stringify({ app: 'mitienda', v: 1, t: Date.now(), items: db.crudos().map(({ dirty, ...i }) => i) })], `copia-tienda-${dia(Date.now())}.json`, { type: 'application/json' });
-    bajarArchivo(f); LS('copia', Date.now()); aviso('Copia guardada en Descargas'); pintar();
+    bajarArchivo(f); if (nat) return; // el APK avisa con guardado() cuando termina
+    LS('copia', Date.now()); aviso('Copia guardada en Descargas'); pintar();
   },
   restaurar: () => $('#arch').click(),
 };
@@ -435,6 +442,14 @@ document.addEventListener('submit', async e => {
   if (f.id === 'ft') { await db.guardar(db.item('tienda', x, 'tienda')); return aviso('Datos guardados'); }
   try { await sync.entrar(x.email.trim(), x.clave, e.submitter?.value === 'crear'); pintar(); if (!sync.estado.error) aviso('Listo, este equipo está conectado'); } catch (er) { aviso(er.message, true); }
 });
+// Lo llama el APK: botón Atrás del teléfono y fin de guardar un archivo
+window.atras = () => {
+  const d = [...document.querySelectorAll('dialog[open]')].at(-1);
+  if (d) { d.close(); return true; }
+  if (ruta !== 'vender') { location.hash = 'vender'; return true; }
+  return false;
+};
+window.guardado = ok => { if (ok) { LS('copia', Date.now()); pintar(); } };
 addEventListener('hashchange', ir);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; if (ruta === 'ajustes') repintar(); });
 
